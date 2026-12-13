@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 260" fill="none">
+  <defs><pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#171717" opacity=".23"/></pattern></defs>
+  <circle cx="280" cy="128" r="111" fill="url(#dots)" stroke="#171717" stroke-width="2" stroke-dasharray="5 8" opacity=".65"/>
+  <circle cx="280" cy="128" r="96" stroke="#171717" stroke-width="3" stroke-dasharray="3 7" opacity=".55"/>
+  <circle cx="280" cy="128" r="116" stroke="#ff6b9d" stroke-width="5" stroke-dasharray="34 695" stroke-linecap="square">
+    <animateTransform attributeName="transform" type="rotate" from="0 280 128" to="360 280 128" dur="18s" repeatCount="indefinite"/>
+  </circle>
+  <path d="M280 18v13M280 225v13M170 128h13M377 128h13" stroke="#171717" stroke-width="4" stroke-linecap="square"/>
+  <path d="M357 48l-10 10M213 198l-10 10M357 208l-10-10M213 58l-10-10" stroke="#171717" stroke-width="3"/>
+  <g transform="translate(420 30) rotate(9)"><rect width="62" height="43" fill="#77d9ff" stroke="#171717" stroke-width="3"/><path d="M13 22h36M31 9v26" stroke="#171717" stroke-width="3"/><animateTransform attributeName="transform" type="rotate" values="9 451 51;17 451 51;9 451 51" dur="3s" repeatCount="indefinite"/></g>
+  <g transform="translate(67 169) rotate(-12)"><path d="M16 0L32 28H0L16 0Z" fill="#b7f36b" stroke="#171717" stroke-width="3"/><path d="M16 9v9M16 22v1" stroke="#171717" stroke-width="3" stroke-linecap="square"/></g>
+  <path d="M111 74l5 13 13 5-13 5-5 13-5-13-13-5 13-5 5-13Z" fill="#ff6b9d" stroke="#171717" stroke-width="2"><animateTransform attributeName="transform" type="rotate" from="0 111 92" to="360 111 92" dur="12s" repeatCount="indefinite"/></path>
+  <path d="M452 177l4 10 10 4-10 4-4 10-4-10-10-4 10-4 4-10Z" fill="#77d9ff" stroke="#171717" stroke-width="2"><animate attributeName="opacity" values="1;.35;1" dur="1.8s" repeatCount="indefinite"/></path>
+</svg>

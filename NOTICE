@@ -1,0 +1,12 @@
+TICKTICK — Countdown Timer
+
+This distribution contains a rewritten countdown timer application based on the
+user-supplied Chrono Stopwatch starter archive. The user-provided archive is the
+source material for this adaptation. The countdown behavior, updated interface,
+New Brutalism styling, project documentation, and SVG artwork in this delivery
+were authored for this project.
+
+The MIT License applies to the project files in this repository to the extent
+that the relevant rights are held by the contributor distributing them. It does
+not override third-party rights or grant rights in materials owned by others.
+See THIRD_PARTY_NOTICES.md for external services and dependencies.

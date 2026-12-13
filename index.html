@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8edcf">
+  <meta name="description" content="A bold, colorful countdown timer. Set a duration, focus, and let every second count.">
+  <meta property="og:title" content="TICKTICK — Countdown Timer">
+  <meta property="og:description" content="A playful, punchy countdown timer built with vanilla HTML, CSS, and JavaScript.">
+  <meta property="og:type" content="website">
+  <title>TICKTICK — Countdown Timer</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="TickTick home"><span class="brand-mark" aria-hidden="true">T</span><span>TICKTICK<span class="brand-dot">!</span></span></a>
+      <div class="topbar-note"><span class="live-dot"></span> TIME IS YOURS TO MAKE</div>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+      <div class="eyebrow"><span class="eyebrow-line"></span> SET IT. START IT. SMASH IT.</div>
+      <h1 id="page-title">Make every <span>minute</span> matter.</h1>
+      <p class="intro">A no-nonsense countdown timer for deep work, quick breaks, and big ideas.</p>
+
+      <section class="timer-card" aria-label="Countdown timer">
+        <div class="card-topline">
+          <span class="card-model">TICKTICK <span>×</span> COUNTDOWN CLUB</span>
+          <span class="status" aria-live="polite"><span class="status-dot" id="status-dot"></span><span id="status-text">READY</span></span>
+        </div>
+
+        <div class="timer-stage" id="timer-stage">
+          <img class="timer-art" src="./assets/countdown-animation.svg" alt="" aria-hidden="true">
+          <div class="timer-display" role="timer" aria-live="off" aria-label="Time remaining">
+            <div class="time-row">
+              <label class="time-unit"><span class="digits" id="hours">00</span><span class="unit-label">HOURS</span></label>
+              <span class="time-separator">:</span>
+              <label class="time-unit"><span class="digits" id="minutes">05</span><span class="unit-label">MINUTES</span></label>
+              <span class="time-separator">:</span>
+              <label class="time-unit"><span class="digits" id="seconds">00</span><span class="unit-label">SECONDS</span></label>
+            </div>
+          </div>
+          <div class="timer-caption"><span class="caption-line"></span> TIME REMAINING <span class="caption-line"></span></div>
+        </div>
+
+        <div class="progress-track" aria-label="Countdown progress"><div class="progress-fill" id="progress-fill"></div></div>
+
+        <div class="presets" aria-label="Quick presets">
+          <button class="preset" type="button" data-minutes="1">1 MIN</button>
+          <button class="preset" type="button" data-minutes="5">5 MIN</button>
+          <button class="preset is-selected" type="button" data-minutes="10">10 MIN</button>
+          <button class="preset" type="button" data-minutes="25">25 MIN</button>
+          <button class="preset" type="button" data-minutes="60">60 MIN</button>
+        </div>
+
+        <form class="custom-time" id="time-form">
+          <span class="custom-label">CUSTOM TIME</span>
+          <div class="time-inputs">
+            <label><span class="sr-only">Hours</span><input id="input-hours" type="number" min="0" max="99" value="0" inputmode="numeric" aria-label="Hours"></label>
+            <span>:</span>
+            <label><span class="sr-only">Minutes</span><input id="input-minutes" type="number" min="0" max="59" value="10" inputmode="numeric" aria-label="Minutes"></label>
+            <span>:</span>
+            <label><span class="sr-only">Seconds</span><input id="input-seconds" type="number" min="0" max="59" value="0" inputmode="numeric" aria-label="Seconds"></label>
+            <button class="set-btn" type="submit">SET TIME ↗</button>
+          </div>
+        </form>
+
+        <div class="controls" aria-label="Timer controls">
+          <button class="control-btn secondary" id="reset-btn" type="button" disabled><span class="reset-icon" aria-hidden="true">↻</span> RESET</button>
+          <button class="control-btn primary" id="start-btn" type="button"><span class="play-icon" aria-hidden="true"></span><span id="start-label">START TIMER</span></button>
+        </div>
+        <div class="keyboard-hint"><kbd>SPACE</kbd> start / pause <span>·</span> <kbd>R</kbd> reset</div>
+        <p class="completion-message" id="completion-message" role="status" aria-live="polite"></p>
+      </section>
+
+      <div class="tip-strip"><span class="tip-star">✳</span><p><strong>PRO TIP:</strong> Try 25 minutes of focus, then take a proper break. Your future self says thanks.</p><span class="tip-tag">FOCUS MODE</span></div>
+    </section>
+
+    <footer class="footer"><span>DESIGNED FOR YOUR NEXT BIG THING.</span><span>BUILT WITH <span class="heart">♥</span> & JAVASCRIPT</span></footer>
+  </main>
+  <script src="./script.js"></script>
+</body>
+</html>
