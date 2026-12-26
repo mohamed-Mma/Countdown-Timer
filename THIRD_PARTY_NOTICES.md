@@ -18,3 +18,5 @@ The deployment workflow uses GitHub-maintained actions: `actions/checkout`,
 `actions/configure-pages`, `actions/upload-pages-artifact`, and
 `actions/deploy-pages`. Their own licenses and terms apply; they are executed by
 GitHub Actions and are not included in the website bundle.
+
+- PeerJS 1.5.4 (MIT License), loaded from jsDelivr for timer rooms.

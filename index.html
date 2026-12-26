@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./features.css">
 </head>
 <body>
   <main class="app-shell">
@@ -33,7 +34,13 @@
           <span class="status" aria-live="polite"><span class="status-dot" id="status-dot"></span><span id="status-text">READY</span></span>
         </div>
 
+        <div class="pickers">
+          <label>Design <select id="design-select"></select></label>
+          <label>Identity <select id="theme-select"></select></label>
+        </div>
+
         <div class="timer-stage" id="timer-stage">
+          <div id="design-view" hidden></div>
           <img class="timer-art" src="./assets/countdown-animation.svg" alt="" aria-hidden="true">
           <div class="timer-display" role="timer" aria-live="off" aria-label="Time remaining">
             <div class="time-row">
@@ -77,11 +84,27 @@
         <p class="completion-message" id="completion-message" role="status" aria-live="polite"></p>
       </section>
 
+      <section class="room" aria-labelledby="room-title">
+        <h2 id="room-title">Watch one timer together</h2>
+        <p id="room-status" role="status">Create a room, or enter a friend’s code.</p>
+        <div class="room-row" id="room-join">
+          <button type="button" id="room-create">Create room</button>
+          <form id="room-form"><input id="room-input" maxlength="6" placeholder="Room code" aria-label="Room code" autocomplete="off" required><button>Join room</button></form>
+        </div>
+        <div class="room-row" id="room-active" hidden>
+          <strong id="room-code"></strong>
+          <button type="button" id="room-copy">Copy invite link</button>
+          <button type="button" id="room-leave">Leave room</button>
+        </div>
+      </section>
+
       <div class="tip-strip"><span class="tip-star">✳</span><p><strong>PRO TIP:</strong> Try 25 minutes of focus, then take a proper break. Your future self says thanks.</p><span class="tip-tag">FOCUS MODE</span></div>
     </section>
 
     <footer class="footer"><span>DESIGNED FOR YOUR NEXT BIG THING.</span><span>BUILT WITH <span class="heart">♥</span> & JAVASCRIPT</span></footer>
   </main>
   <script src="./script.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="./features.js"></script>
 </body>
 </html>

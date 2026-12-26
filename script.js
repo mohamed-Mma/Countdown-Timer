@@ -18,6 +18,10 @@
   let rafId = 0;
   let alarmTimeout = 0;
   let audioContext = null;
+  let locked = false; // true for room guests
+
+  const snapshot = () => ({ d: durationMs, r: getRemaining(), run: running });
+  const emit = (name) => document.dispatchEvent(new CustomEvent(name, { detail: snapshot() }));
 
   const pad = (value) => String(value).padStart(2, '0');
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -43,6 +47,7 @@
     ui.seconds.textContent = time.seconds;
     const progress = durationMs > 0 ? ((durationMs - remaining) / durationMs) * 100 : 0;
     ui.fill.style.width = `${clamp(progress, 0, 100)}%`;
+    emit('timer:tick');
     if (running && remaining <= 0) {
       finish();
       return;
@@ -60,6 +65,10 @@
     ui.statusDot.classList.toggle('is-active', running);
     ui.stage.classList.toggle('is-running', running);
     ui.stage.classList.toggle('is-finished', finished);
+    ui.start.disabled = locked;
+    if (locked) ui.reset.disabled = true;
+    [...ui.presets, ...ui.form.elements].forEach((el) => { el.disabled = locked; });
+    emit('timer:state');
   }
 
   function setDuration(milliseconds, updateInputs = true) {
@@ -99,7 +108,7 @@
     updateControls();
   }
 
-  function toggle() { running ? pause() : start(); }
+  function toggle() { if (locked) return; running ? pause() : start(); }
 
   function playAlarm() {
     try {
@@ -134,7 +143,7 @@
   }
 
   function reset() {
-    if (running) return;
+    if (running || locked) return;
     remainingMs = durationMs;
     ui.message.textContent = '';
     clearTimeout(alarmTimeout);
@@ -165,6 +174,20 @@
     if (event.code === 'Space') { event.preventDefault(); toggle(); }
     else if (event.key.toLowerCase() === 'r' && !running) reset();
   });
+
+  window.TickTick = {
+    snapshot,
+    setLocked(value) { locked = value; updateControls(); },
+    apply(s) { // state received from the room host
+      const wasDone = remainingMs <= 0;
+      cancelAnimationFrame(rafId);
+      durationMs = s.d; remainingMs = s.r; running = s.run; startedAt = performance.now();
+      if (!wasDone && !running && remainingMs <= 0) { finish(); return; }
+      if (remainingMs > 0) ui.message.textContent = '';
+      render();
+      updateControls();
+    }
+  };
 
   render();
   updateControls();
