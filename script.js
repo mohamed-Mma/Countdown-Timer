@@ -2,193 +2,208 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const ui = {
-    hours: $('hours'), minutes: $('minutes'), seconds: $('seconds'),
-    start: $('start-btn'), startLabel: $('start-label'), reset: $('reset-btn'),
-    status: $('status-text'), statusDot: $('status-dot'), stage: $('timer-stage'),
-    fill: $('progress-fill'), form: $('time-form'),
-    inputHours: $('input-hours'), inputMinutes: $('input-minutes'), inputSeconds: $('input-seconds'),
-    message: $('completion-message'), presets: [...document.querySelectorAll('.preset')]
-  };
+  const presets = [...document.querySelectorAll('.preset')];
+  const inputs = ['input-hours', 'input-minutes', 'input-seconds'].map($);
+  const MAX_MS = (99 * 3600 + 59 * 60 + 59) * 1000;
 
-  let running = false;
-  let durationMs = 10 * 60 * 1000;
+  let durationMs = 20 * 60 * 1000;
   let remainingMs = durationMs;
-  let startedAt = 0;
-  let rafId = 0;
-  let alarmTimeout = 0;
-  let audioContext = null;
-  let locked = false; // true for room guests
+  let endAt = 0;            // wall-clock time, stays correct if the tab sleeps
+  let running = false;
+  let ticker = 0;
+  let endTimer = 0;
+  let audio = null;
+  let locked = false;       // true for room guests
 
-  const snapshot = () => ({ d: durationMs, r: getRemaining(), run: running });
-  const emit = (name) => document.dispatchEvent(new CustomEvent(name, { detail: snapshot() }));
+  const pad = (n) => String(n).padStart(2, '0');
+  const remaining = () => (running ? Math.max(0, endAt - Date.now()) : remainingMs);
+  const snapshot = () => ({ d: durationMs, r: remaining(), run: running });
 
-  const pad = (value) => String(value).padStart(2, '0');
-  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
-  function getRemaining() {
-    return Math.max(0, remainingMs - (running ? performance.now() - startedAt : 0));
+  /* ---------- dot-matrix digits ---------- */
+  const GLYPHS = {
+    0: '01110 10001 10001 10001 10001 10001 01110', 1: '00100 01100 00100 00100 00100 00100 01110',
+    2: '01110 10001 00001 00010 00100 01000 11111', 3: '11110 00001 00001 01110 00001 00001 11110',
+    4: '00010 00110 01010 10010 11111 00010 00010', 5: '11111 10000 11110 00001 00001 10001 01110',
+    6: '00110 01000 10000 11110 10001 10001 01110', 7: '11111 00001 00010 00100 01000 01000 01000',
+    8: '01110 10001 10001 01110 10001 10001 01110', 9: '01110 10001 10001 01111 00001 00010 01100',
+    ':': '0 0 1 0 1 0 0'
+  };
+  function dots(el, text) {
+    if (el.dataset.text === text) return;
+    el.dataset.text = text;
+    let x = 0, circles = '';
+    for (const ch of text) {
+      const rows = GLYPHS[ch].split(' ');
+      rows.forEach((row, y) => [...row].forEach((bit, i) => {
+        if (bit === '1') circles += `<circle cx="${x + i + 0.5}" cy="${y + 0.5}" r="0.43"/>`;
+      }));
+      x += rows[0].length + 1;
+    }
+    el.innerHTML = `<svg viewBox="0 0 ${x - 1} 7" role="img" aria-label="${text}">${circles}</svg>`;
   }
 
-  function formatTime(milliseconds) {
-    const totalSeconds = Math.ceil(Math.max(0, milliseconds) / 1000);
-    return {
-      hours: pad(Math.floor(totalSeconds / 3600)),
-      minutes: pad(Math.floor((totalSeconds % 3600) / 60)),
-      seconds: pad(totalSeconds % 60)
-    };
-  }
+  /* ---------- rendering ---------- */
+  const strip = $('strip');
+  strip.innerHTML = '<i></i>'.repeat(20);
 
   function render() {
-    const remaining = getRemaining();
-    const time = formatTime(remaining);
-    ui.hours.textContent = time.hours;
-    ui.minutes.textContent = time.minutes;
-    ui.seconds.textContent = time.seconds;
-    const progress = durationMs > 0 ? ((durationMs - remaining) / durationMs) * 100 : 0;
-    ui.fill.style.width = `${clamp(progress, 0, 100)}%`;
-    emit('timer:tick');
-    if (running && remaining <= 0) {
-      finish();
-      return;
-    }
-    if (running) rafId = requestAnimationFrame(render);
+    const left = remaining();
+    const total = Math.ceil(left / 1000);
+    const h = Math.floor(total / 3600);
+    const text = `${h ? `${h}:` : ''}${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`;
+    const fraction = left / durationMs;
+    const percent = Math.floor((1 - fraction) * 100);
+    const finished = left === 0;
+    const paused = !running && !finished && left < durationMs;
+
+    $('time').textContent = text;
+    $('time').classList.toggle('long', h > 0);
+    document.title = running ? `${text} · Countdown Timer` : 'Countdown Timer';
+
+    const arc = $('arc');
+    arc.style.strokeDasharray = `${fraction * 100} 100`;
+    arc.style.strokeDashoffset = -(1 - fraction) * 100;
+    arc.style.visibility = finished ? 'hidden' : 'visible';
+
+    dots($('percent'), String(percent));
+    [...strip.children].forEach((bar, i) => bar.classList.toggle('on', i < Math.round(percent / 5)));
+
+    const end = new Date(finished && endAt ? endAt : Date.now() + left);
+    dots($('ends'), `${end.getHours() % 12 || 12}:${pad(end.getMinutes())}`);
+    $('ampm').textContent = end.getHours() < 12 ? 'AM' : 'PM';
+    $('ends-note').textContent = running ? 'today' : finished ? 'finished' : paused ? 'if resumed now' : 'if started now';
+    if (running && end.getDate() !== new Date().getDate()) $('ends-note').textContent = 'on a later day';
+
+    $('widget').classList.toggle('running', running);
+    $('widget').classList.toggle('finished', finished);
+    const status = finished ? 'Time is up' : paused ? 'Paused' : 'Timer';
+    if ($('status').textContent !== status) $('status').textContent = status;
+    $('start-btn').setAttribute('aria-label', running ? 'Pause' : paused ? 'Resume' : 'Start');
+    $('start-btn').disabled = locked;
+    $('stop-btn').disabled = locked || (!running && left === durationMs);
+    [...presets, ...$('time-form').elements].forEach((el) => { el.disabled = locked; });
+    presets.forEach((b) => b.setAttribute('aria-pressed', durationMs === b.dataset.minutes * 60000));
   }
 
-  function updateControls() {
-    const finished = remainingMs <= 0 && !running;
-    ui.startLabel.textContent = running ? 'PAUSE TIMER' : (finished ? 'START AGAIN' : (remainingMs < durationMs ? 'RESUME TIMER' : 'START TIMER'));
-    ui.start.querySelector('.play-icon').classList.toggle('pause-icon', running);
-    ui.start.classList.toggle('is-running', running);
-    ui.reset.disabled = running || remainingMs === durationMs;
-    ui.status.textContent = running ? 'COUNTING DOWN' : (finished ? 'TIME IS UP!' : (remainingMs < durationMs ? 'PAUSED' : 'READY'));
-    ui.statusDot.classList.toggle('is-active', running);
-    ui.stage.classList.toggle('is-running', running);
-    ui.stage.classList.toggle('is-finished', finished);
-    ui.start.disabled = locked;
-    if (locked) ui.reset.disabled = true;
-    [...ui.presets, ...ui.form.elements].forEach((el) => { el.disabled = locked; });
-    emit('timer:state');
-  }
-
-  function setDuration(milliseconds, updateInputs = true) {
-    if (running) pause();
-    durationMs = clamp(milliseconds, 1000, 99 * 3600 * 1000 + 59 * 60 * 1000 + 59 * 1000);
-    remainingMs = durationMs;
-    ui.message.textContent = '';
-    clearTimeout(alarmTimeout);
-    if (updateInputs) {
-      const totalSeconds = Math.round(durationMs / 1000);
-      ui.inputHours.value = Math.floor(totalSeconds / 3600);
-      ui.inputMinutes.value = Math.floor((totalSeconds % 3600) / 60);
-      ui.inputSeconds.value = totalSeconds % 60;
-    }
-    ui.presets.forEach((button) => button.classList.toggle('is-selected', durationMs === Number(button.dataset.minutes) * 60000));
+  // tells the room code that the state really changed
+  function changed() {
     render();
-    updateControls();
+    document.dispatchEvent(new CustomEvent('timer:state'));
   }
 
-  function start() {
-    if (running) return;
-    if (remainingMs <= 0) remainingMs = durationMs;
-    ui.message.textContent = '';
+  /* ---------- timer ---------- */
+  function halt() {
+    clearInterval(ticker);
+    clearTimeout(endTimer);
+    running = false;
+  }
+
+  function run() {
+    halt();
     running = true;
-    startedAt = performance.now();
-    cancelAnimationFrame(rafId);
-    render();
-    updateControls();
+    endAt = Date.now() + remainingMs;
+    ticker = setInterval(tick, 200);
+    endTimer = setTimeout(tick, remainingMs); // background tabs throttle intervals
   }
 
-  function pause() {
+  function tick() {
     if (!running) return;
-    remainingMs = getRemaining();
-    running = false;
-    cancelAnimationFrame(rafId);
-    render();
-    updateControls();
-  }
-
-  function toggle() { if (locked) return; running ? pause() : start(); }
-
-  function playAlarm() {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      audioContext = audioContext || new AudioCtx();
-      if (audioContext.state === 'suspended') audioContext.resume();
-      [0, 0.22, 0.44].forEach((delay) => {
-        const oscillator = audioContext.createOscillator();
-        const gain = audioContext.createGain();
-        oscillator.type = 'square';
-        oscillator.frequency.value = 660;
-        gain.gain.setValueAtTime(0.0001, audioContext.currentTime + delay);
-        gain.gain.exponentialRampToValueAtTime(0.16, audioContext.currentTime + delay + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + delay + 0.18);
-        oscillator.connect(gain);
-        gain.connect(audioContext.destination);
-        oscillator.start(audioContext.currentTime + delay);
-        oscillator.stop(audioContext.currentTime + delay + 0.2);
-      });
-    } catch (_) { /* Audio is optional; the visual alert still works. */ }
-  }
-
-  function finish() {
-    running = false;
+    if (remaining() > 0) { render(); return; }
+    halt();
     remainingMs = 0;
-    cancelAnimationFrame(rafId);
-    render();
-    ui.message.textContent = 'TIME IS UP — NICE WORK! ✳';
-    updateControls();
-    playAlarm();
+    changed();
+    alarm();
   }
 
-  function reset() {
-    if (running || locked) return;
-    remainingMs = durationMs;
-    ui.message.textContent = '';
-    clearTimeout(alarmTimeout);
-    render();
-    updateControls();
-  }
-
-  ui.start.addEventListener('click', toggle);
-  ui.reset.addEventListener('click', reset);
-  ui.form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const hours = clamp(Number.parseInt(ui.inputHours.value, 10) || 0, 0, 99);
-    const minutes = clamp(Number.parseInt(ui.inputMinutes.value, 10) || 0, 0, 59);
-    const seconds = clamp(Number.parseInt(ui.inputSeconds.value, 10) || 0, 0, 59);
-    const total = ((hours * 3600) + (minutes * 60) + seconds) * 1000;
-    if (total < 1000) {
-      ui.message.textContent = 'Choose at least one second.';
-      return;
+  function toggle() {
+    if (locked) return;
+    unlockAudio();
+    if (running) {
+      remainingMs = remaining();
+      halt();
+    } else {
+      remainingMs = remainingMs || durationMs;
+      run();
     }
-    setDuration(total);
+    changed();
+  }
+
+  function stop() {
+    if (locked) return;
+    halt();
+    remainingMs = durationMs;
+    changed();
+  }
+
+  function setDuration(ms) {
+    if (locked) return;
+    durationMs = Math.min(ms, MAX_MS);
+    const s = durationMs / 1000;
+    [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].forEach((v, i) => { inputs[i].value = v; });
+    stop();
+  }
+
+  /* ---------- sound ---------- */
+  // browsers only allow audio that was enabled by a click or key press
+  function unlockAudio() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    audio = audio || new Ctx();
+    if (audio.state !== 'running') audio.resume();
+  }
+
+  function alarm() {
+    if (!audio) return;
+    [0, 0.25, 0.5].forEach((delay) => {
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      const t = audio.currentTime + delay;
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.3, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t);
+      osc.stop(t + 0.22);
+    });
+  }
+
+  /* ---------- events ---------- */
+  $('start-btn').addEventListener('click', toggle);
+  $('stop-btn').addEventListener('click', stop);
+  presets.forEach((b) => b.addEventListener('click', () => setDuration(b.dataset.minutes * 60000)));
+
+  $('time-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const [h, m, s] = inputs.map((input) => Number(input.value || 0));
+    const valid = [h, m, s].every((v) => Number.isInteger(v) && v >= 0) && h <= 99 && m <= 59 && s <= 59 && h + m + s > 0;
+    $('form-error').textContent = valid ? '' : 'Use up to 99 hours, 59 minutes, 59 seconds (at least 1 second).';
+    if (valid) setDuration((h * 3600 + m * 60 + s) * 1000);
   });
-  ui.presets.forEach((button) => button.addEventListener('click', () => setDuration(Number(button.dataset.minutes) * 60000)));
 
   document.addEventListener('keydown', (event) => {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
-    const target = event.target;
-    if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName))) return;
+    if (['INPUT', 'BUTTON'].includes(event.target.tagName)) return;
     if (event.code === 'Space') { event.preventDefault(); toggle(); }
-    else if (event.key.toLowerCase() === 'r' && !running) reset();
+    else if (event.code === 'KeyR') stop(); // physical key, works on Arabic layout
   });
+  document.addEventListener('visibilitychange', () => (running ? tick() : render()));
+  setInterval(() => { if (!running) render(); }, 10000); // keeps "Ends at" current
 
-  window.TickTick = {
+  window.Timer = {
     snapshot,
-    setLocked(value) { locked = value; updateControls(); },
+    unlockAudio,
+    setLocked(value) { locked = value; render(); },
     apply(s) { // state received from the room host
-      const wasDone = remainingMs <= 0;
-      cancelAnimationFrame(rafId);
-      durationMs = s.d; remainingMs = s.r; running = s.run; startedAt = performance.now();
-      if (!wasDone && !running && remainingMs <= 0) { finish(); return; }
-      if (remainingMs > 0) ui.message.textContent = '';
+      const wasDone = remaining() === 0;
+      halt();
+      durationMs = s.d;
+      remainingMs = s.r;
+      if (s.run && s.r > 0) run();
       render();
-      updateControls();
+      if (!wasDone && s.r === 0) alarm();
     }
   };
 
   render();
-  updateControls();
 })();
